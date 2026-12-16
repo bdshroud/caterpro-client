@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf8f4;
+  --foreground: #14221b;
+  --card: #ffffff;
+  --card-foreground: #14221b;
+  --popover: #ffffff;
+  --popover-foreground: #14221b;
+  --primary: #163829;
+  --primary-foreground: #faf8f4;
+  --secondary: #f4efe6;
+  --secondary-foreground: #163829;
+  --muted: #efe8da;
+  --muted-foreground: #556159;
+  --accent: #c86d3b;
+  --accent-foreground: #ffffff;
+  --destructive: #b83227;
+  --destructive-foreground: #ffffff;
+  --border: #e4dccb;
+  --input: #dfd5c1;
+  --ring: #163829;
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-serif);
+  letter-spacing: -0.015em;
+}
