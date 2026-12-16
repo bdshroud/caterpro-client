@@ -37,7 +37,7 @@ Editorial catering marketplace, event execution workspace, and multi-role dashbo
 ## Installation
 
 ```bash
-git clone <YOUR_CLIENT_REPO_URL>
+git clone https://github.com/bdshroud/caterpro-client.git
 cd caterpro-client
 npm install --legacy-peer-deps
 cp .env.example .env.local
@@ -90,8 +90,8 @@ Public registration always assigns the `customer` role. Administrator accounts a
 ## Repository & Live URLs
 
 - **Live Website URL**: `<ADD_VERCEL_URL_AFTER_DEPLOYMENT>`
-- **Client Repository URL**: `<ADD_CLIENT_GITHUB_REPO_URL>`
-- **Server Repository URL**: `<ADD_SERVER_GITHUB_REPO_URL>`
+- **Client Repository URL**: https://github.com/bdshroud/caterpro-client
+- **Server Repository URL**: https://github.com/bdshroud/caterpro-server
 
 ## Screenshots
 
