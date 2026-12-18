@@ -141,6 +141,17 @@ export const usersApi = {
       body: JSON.stringify(body),
       auth: "required",
     }),
+  createAdmin: (body: {
+    email: string;
+    name?: string;
+    password?: string;
+    phone?: string;
+  }) =>
+    apiFetch<AppUser>("/api/users/admin", {
+      method: "POST",
+      body: JSON.stringify(body),
+      auth: "required",
+    }),
   getWishlist: () =>
     apiFetch<CateringPackage[]>("/api/users/me/wishlist", { auth: "required" }),
   toggleWishlist: (packageId: string) =>

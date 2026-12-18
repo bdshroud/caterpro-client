@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, Search } from "lucide-react";
+import { Crown, Eye, Loader2, Search, ShieldCheck, UserPlus } from "lucide-react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import type { z } from "zod";
 import {
   DashboardSkeleton,
   EmptyState,
@@ -31,6 +34,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -47,19 +51,36 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDate } from "@/lib/utils";
+import { useAuth } from "@/providers/AppProviders";
+import { adminCreateAdminSchema } from "@/schemas";
 import { ApiClientError, usersApi } from "@/services/api";
 import type { AppUser, UserRole } from "@/types";
 
+type CreateAdminFormValues = z.infer<typeof adminCreateAdminSchema>;
+
 export default function AdminCustomersPage() {
+  const { user: currentUser } = useAuth();
+  const isViewerMasterAdmin = Boolean(currentUser?.isMasterAdmin);
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [inspectId, setInspectId] = useState<string | null>(null);
+  const [createAdminOpen, setCreateAdminOpen] = useState(false);
   const [pendingChange, setPendingChange] = useState<{
     user: AppUser;
     role?: UserRole;
     accountStatus?: "Active" | "Suspended";
   } | null>(null);
+
+  const createForm = useForm<CreateAdminFormValues>({
+    resolver: zodResolver(adminCreateAdminSchema),
+    defaultValues: {
+      email: "",
+      name: "",
+      password: "",
+      phone: "",
+    },
+  });
 
   const query = useQuery({
     queryKey: ["admin", "users", search, roleFilter],
@@ -97,6 +118,32 @@ export default function AdminCustomersPage() {
     },
   });
 
+  const createAdminMutation = useMutation({
+    mutationFn: (values: CreateAdminFormValues) =>
+      usersApi.createAdmin({
+        email: values.email,
+        name: values.name || undefined,
+        password: values.password || undefined,
+        phone: values.phone || undefined,
+      }),
+    onSuccess: (res) => {
+      toast.success(
+        `${res.data.name} is now an active CaterPro Administrator`
+      );
+      setCreateAdminOpen(false);
+      createForm.reset();
+      void queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      void queryClient.invalidateQueries({ queryKey: ["analytics", "admin"] });
+    },
+    onError: (err) => {
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : "Failed to provision administrator"
+      );
+    },
+  });
+
   if (query.isLoading) return <DashboardSkeleton />;
 
   if (query.isError) {
@@ -112,14 +159,22 @@ export default function AdminCustomersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-3xl font-bold text-primary">
-          Manage Customers &amp; User Roles
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Search users by name or email, inspect profiles, and manage authorized
-          roles or suspension state.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="font-display text-3xl font-bold text-primary">
+            Manage Customers &amp; User Roles
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Search users by name or email, inspect profiles, and manage
+            authorized roles or suspension state.
+          </p>
+        </div>
+        {isViewerMasterAdmin ? (
+          <Button onClick={() => setCreateAdminOpen(true)}>
+            <UserPlus className="h-4 w-4" />
+            Appoint Admin
+          </Button>
+        ) : null}
       </div>
 
       <Card className="p-4 flex flex-col gap-3 sm:flex-row">
@@ -164,7 +219,13 @@ export default function AdminCustomersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users.map((u) => (
+              {users.map((u) => {
+                const isTargetMaster = Boolean(u.isMasterAdmin);
+                const lockAdminControls =
+                  isTargetMaster ||
+                  (!isViewerMasterAdmin && u.role === "admin");
+
+                return (
                 <TableRow key={u.id}>
                   <TableCell>
                     <p className="font-semibold text-sm">{u.name}</p>
@@ -174,9 +235,20 @@ export default function AdminCustomersPage() {
                     {u.phone || "—"}
                   </TableCell>
                   <TableCell>
-                    <Badge variant="secondary" className="capitalize">
-                      {u.role}
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge variant="secondary" className="capitalize">
+                        {u.role}
+                      </Badge>
+                      {isTargetMaster ? (
+                        <Badge
+                          variant="accent"
+                          className="gap-1 text-[11px]"
+                        >
+                          <Crown className="h-3 w-3" />
+                          Master Admin
+                        </Badge>
+                      ) : null}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <AccountStatusBadge status={u.accountStatus} />
@@ -193,52 +265,71 @@ export default function AdminCustomersPage() {
                       >
                         <Eye className="h-3.5 w-3.5" />
                       </Button>
-                      <Select
-                        value={u.role}
-                        onValueChange={(newRole) =>
-                          setPendingChange({
-                            user: u,
-                            role: newRole as UserRole,
-                          })
-                        }
-                      >
-                        <SelectTrigger className="h-8 w-32 text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="customer">customer</SelectItem>
-                          <SelectItem value="manager">manager</SelectItem>
-                          <SelectItem value="admin">admin</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        size="sm"
-                        variant={
-                          u.accountStatus === "Active"
-                            ? "ghost"
-                            : "outline"
-                        }
-                        className={
-                          u.accountStatus === "Active"
-                            ? "text-destructive"
-                            : ""
-                        }
-                        onClick={() =>
-                          setPendingChange({
-                            user: u,
-                            accountStatus:
+                      {isTargetMaster ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary/50 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                          <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                          Protected
+                        </span>
+                      ) : (
+                        <>
+                          <Select
+                            value={u.role}
+                            disabled={lockAdminControls}
+                            onValueChange={(newRole) =>
+                              setPendingChange({
+                                user: u,
+                                role: newRole as UserRole,
+                              })
+                            }
+                          >
+                            <SelectTrigger className="h-8 w-32 text-xs">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="customer">customer</SelectItem>
+                              <SelectItem value="manager">manager</SelectItem>
+                              <SelectItem
+                                value="admin"
+                                disabled={!isViewerMasterAdmin}
+                              >
+                                admin
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <Button
+                            size="sm"
+                            disabled={lockAdminControls}
+                            variant={
                               u.accountStatus === "Active"
-                                ? "Suspended"
-                                : "Active",
-                          })
-                        }
-                      >
-                        {u.accountStatus === "Active" ? "Suspend" : "Restore"}
-                      </Button>
+                                ? "ghost"
+                                : "outline"
+                            }
+                            className={
+                              u.accountStatus === "Active"
+                                ? "text-destructive"
+                                : ""
+                            }
+                            onClick={() =>
+                              setPendingChange({
+                                user: u,
+                                accountStatus:
+                                  u.accountStatus === "Active"
+                                    ? "Suspended"
+                                    : "Active",
+                              })
+                            }
+                          >
+                            {u.accountStatus === "Active"
+                              ? "Suspend"
+                              : "Restore"}
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>
         </Card>
@@ -261,7 +352,9 @@ export default function AdminCustomersPage() {
               <p>
                 <span className="font-semibold">Role:</span>{" "}
                 <span className="capitalize">
-                  {detailQuery.data.data.user.role}
+                  {detailQuery.data.data.user.isMasterAdmin
+                    ? "Master Admin"
+                    : detailQuery.data.data.user.role}
                 </span>
               </p>
               <p>
@@ -314,6 +407,107 @@ export default function AdminCustomersPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Master Admin: Appoint / Provision Sub-Admin Dialog */}
+      <Dialog
+        open={createAdminOpen}
+        onOpenChange={(open) => {
+          setCreateAdminOpen(open);
+          if (!open) createForm.reset();
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Appoint Administrator</DialogTitle>
+            <DialogDescription>
+              Grant standard Admin privileges to an existing account by email, or
+              provide Name and Password to provision a new administrator.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={createForm.handleSubmit((values) =>
+              createAdminMutation.mutate(values)
+            )}
+            className="space-y-4"
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-email">Email Address</Label>
+              <Input
+                id="admin-email"
+                type="email"
+                placeholder="ops.admin@caterpro.com"
+                {...createForm.register("email")}
+              />
+              {createForm.formState.errors.email ? (
+                <p className="text-xs text-destructive">
+                  {createForm.formState.errors.email.message}
+                </p>
+              ) : null}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-name">
+                Full Name (required if creating new account)
+              </Label>
+              <Input
+                id="admin-name"
+                placeholder="Operations Lead"
+                {...createForm.register("name")}
+              />
+              {createForm.formState.errors.name ? (
+                <p className="text-xs text-destructive">
+                  {createForm.formState.errors.name.message}
+                </p>
+              ) : null}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-password">
+                Initial Password (min 8 chars, required if new)
+              </Label>
+              <Input
+                id="admin-password"
+                type="password"
+                placeholder="••••••••"
+                {...createForm.register("password")}
+              />
+              {createForm.formState.errors.password ? (
+                <p className="text-xs text-destructive">
+                  {createForm.formState.errors.password.message}
+                </p>
+              ) : null}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-phone">Phone (Optional)</Label>
+              <Input
+                id="admin-phone"
+                placeholder="+8801700000000"
+                {...createForm.register("phone")}
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCreateAdminOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={createAdminMutation.isPending}
+              >
+                {createAdminMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Provisioning...
+                  </>
+                ) : (
+                  "Appoint Admin"
+                )}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

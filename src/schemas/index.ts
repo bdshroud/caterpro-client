@@ -109,6 +109,27 @@ export const adminCreateManagerSchema = managerApplySchema.extend({
     }),
 });
 
+export const adminCreateAdminSchema = z.object({
+  email: z.string().trim().email("Valid email address is required"),
+  name: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .or(z.literal(""))
+    .refine((v) => !v || v.length >= 2, {
+      message: "Full name must be at least 2 characters if provided",
+    }),
+  password: z
+    .string()
+    .optional()
+    .or(z.literal(""))
+    .refine((v) => !v || v.length >= 8, {
+      message: "Password must be at least 8 characters if provided",
+    }),
+  phone: z.string().trim().max(30).optional().or(z.literal("")),
+});
+
 export const contactFormSchema = z.object({
   name: z.string().trim().min(2, "Name is required"),
   email: z.string().trim().email("Valid email required"),

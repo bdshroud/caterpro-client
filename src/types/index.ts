@@ -39,6 +39,7 @@ export interface AppUser {
   image?: string | null;
   phone?: string | null;
   role: UserRole;
+  isMasterAdmin?: boolean;
   accountStatus: AccountStatus;
   wishlist?: string[];
   createdAt?: string;

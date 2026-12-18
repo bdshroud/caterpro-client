@@ -206,7 +206,7 @@ export function DashboardShell({
                   {user?.name}
                 </p>
                 <p className="text-[10px] capitalize text-muted-foreground">
-                  {user?.role}
+                  {user?.isMasterAdmin ? "Master Admin" : user?.role}
                 </p>
               </div>
             </div>
