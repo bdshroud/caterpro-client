@@ -141,6 +141,13 @@ export const usersApi = {
       body: JSON.stringify(body),
       auth: "required",
     }),
+  getWishlist: () =>
+    apiFetch<CateringPackage[]>("/api/users/me/wishlist", { auth: "required" }),
+  toggleWishlist: (packageId: string) =>
+    apiFetch<{ saved: boolean; wishlist: string[] }>(
+      `/api/users/me/wishlist/${packageId}`,
+      { method: "POST", auth: "required" }
+    ),
 };
 
 export const managersApi = {
@@ -191,6 +198,21 @@ export const managersApi = {
     apiFetch<ManagerProfile>(`/api/managers/${id}/status`, {
       method: "PATCH",
       body: JSON.stringify({ activeStatus }),
+      auth: "required",
+    }),
+  adminCreate: (body: {
+    email: string;
+    name?: string;
+    password?: string;
+    businessName: string;
+    businessDescription: string;
+    contactNumber: string;
+    address: string;
+    businessImage?: string;
+  }) =>
+    apiFetch<ManagerProfile>("/api/managers/admin", {
+      method: "POST",
+      body: JSON.stringify(body),
       auth: "required",
     }),
 };
@@ -347,6 +369,19 @@ export const bookingsApi = {
       body: JSON.stringify(body),
       auth: "required",
     }),
+  adminModerate: (
+    id: string,
+    body: {
+      isFlagged?: boolean;
+      adminNotes?: string;
+      action?: "flag_only" | "cancel_booking";
+    }
+  ) =>
+    apiFetch<Booking>(`/api/bookings/${id}/admin-moderate`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+      auth: "required",
+    }),
 };
 
 export const paymentsApi = {
@@ -382,6 +417,7 @@ export const paymentsApi = {
     return apiFetch<{
       payments: PaymentRecord[];
       stats: { _id: string; count: number; amount: number }[];
+      awaitingPaymentBookings: Booking[];
     }>(`/api/payments/admin?${qs}`, { auth: "required" });
   },
 };

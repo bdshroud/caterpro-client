@@ -46,7 +46,7 @@ export const categorySchema = z.object({
 
 export const menuItemSchema = z.object({
   name: z.string().trim().min(2, "Dish name is required").max(120),
-  image: z.string().trim().min(1, "Dish image URL is required").max(500),
+  image: z.string().trim().max(500).optional().or(z.literal("")).default(""),
   description: z.string().trim().min(5, "Description is required").max(500),
   foodCategory: z.string().trim().min(2, "Food category is required").max(60),
   additionalInfo: z.string().trim().max(300).optional().or(z.literal("")),
@@ -95,6 +95,18 @@ export const reviewFormSchema = z.object({
     .trim()
     .min(10, "Please share at least 10 characters about your experience")
     .max(1200),
+});
+
+export const adminCreateManagerSchema = managerApplySchema.extend({
+  email: z.string().trim().email("Valid email address is required"),
+  name: z.string().trim().max(100).optional().or(z.literal("")),
+  password: z
+    .string()
+    .optional()
+    .or(z.literal(""))
+    .refine((v) => !v || v.length >= 8, {
+      message: "Password must be at least 8 characters if provided",
+    }),
 });
 
 export const contactFormSchema = z.object({

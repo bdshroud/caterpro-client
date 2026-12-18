@@ -40,6 +40,7 @@ export interface AppUser {
   phone?: string | null;
   role: UserRole;
   accountStatus: AccountStatus;
+  wishlist?: string[];
   createdAt?: string;
 }
 
@@ -74,7 +75,7 @@ export interface Category {
 export interface MenuItem {
   _id?: string;
   name: string;
-  image: string;
+  image?: string;
   description: string;
   foodCategory: string;
   additionalInfo?: string;
@@ -135,6 +136,8 @@ export interface Booking {
   bookingStatus: BookingStatus;
   paymentStatus: PaymentStatus;
   rejectionReason?: string;
+  isFlagged?: boolean;
+  adminNotes?: string;
   statusHistory: BookingStatusHistoryItem[];
   createdAt: string;
   updatedAt: string;
@@ -152,6 +155,7 @@ export interface PaymentRecord {
   paymentMethod: string;
   transactionStatus: TransactionStatus;
   gatewayTransactionRef?: string;
+  verificationDetails?: Record<string, unknown> | null;
   paymentTimestamp?: string | null;
   createdAt: string;
 }

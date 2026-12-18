@@ -142,12 +142,14 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
               <Button size="lg" asChild>
                 <Link href="/packages">
-                  Explore Catering Packages
+                  Explore Catering Services
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
               <Button size="lg" variant="outline" asChild>
-                <Link href="/register">Plan Your Event</Link>
+                <Link href="/dashboard/customer/partner">
+                  Become a Catering Partner
+                </Link>
               </Button>
             </div>
             <div className="grid grid-cols-3 gap-4 border-t border-border pt-6 text-sm">
