@@ -68,7 +68,7 @@ const DEFAULT_FORM_VALUES: PackageFormValues = {
   includedMenuItems: [
     {
       name: "",
-      image: "/images/catering/royal-wedding.jpg",
+      image: "",
       description: "",
       foodCategory: "Main Course",
       additionalInfo: "",
@@ -186,7 +186,7 @@ export default function ManagerPackagesPage() {
       minimumGuests: pkg.minimumGuests,
       includedMenuItems: pkg.includedMenuItems.map((m) => ({
         name: m.name,
-        image: m.image,
+        image: m.image || "",
         description: m.description,
         foodCategory: m.foodCategory,
         additionalInfo: m.additionalInfo || "",
@@ -514,7 +514,7 @@ export default function ManagerPackagesPage() {
                   onClick={() =>
                     appendMenu({
                       name: "",
-                      image: "/images/catering/royal-wedding.jpg",
+                      image: "",
                       description: "",
                       foodCategory: "Main Course",
                       additionalInfo: "",
@@ -579,13 +579,13 @@ export default function ManagerPackagesPage() {
                     </div>
 
                     <div className="space-y-1">
-                      <Label>Dish Image</Label>
+                      <Label>Dish Image (Optional)</Label>
                       <Controller
                         control={control}
                         name={`includedMenuItems.${idx}.image`}
                         render={({ field: imgField }) => (
                           <ImageUploadField
-                            value={imgField.value}
+                            value={imgField.value || ""}
                             onChange={imgField.onChange}
                             folder="menu-items"
                           />

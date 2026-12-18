@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Eye, Loader2, X } from "lucide-react";
+import { Check, Eye, Loader2, Utensils, X } from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import {
   DashboardSkeleton,
   EmptyState,
@@ -33,7 +34,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatBdt, formatDate } from "@/lib/utils";
+import { formatBdt, formatDate, getSafeImageSrc } from "@/lib/utils";
 import { ApiClientError, bookingsApi } from "@/services/api";
 import type { Booking } from "@/types";
 
@@ -220,7 +221,7 @@ export default function ManagerBookingsPage() {
         open={Boolean(inspectBooking)}
         onOpenChange={(open) => !open && setInspectBooking(null)}
       >
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               {inspectBooking?.packageSnapshot.packageName}
@@ -231,27 +232,71 @@ export default function ManagerBookingsPage() {
             </DialogDescription>
           </DialogHeader>
           {inspectBooking ? (
-            <div className="space-y-3 text-sm">
-              <p>
-                <span className="font-semibold">Venue:</span>{" "}
-                {inspectBooking.eventLocation}
-              </p>
-              <p>
-                <span className="font-semibold">Guests:</span>{" "}
-                {inspectBooking.guestCount} ×{" "}
-                {formatBdt(inspectBooking.packagePriceSnapshot)} ={" "}
-                <strong className="text-primary">
-                  {formatBdt(inspectBooking.totalBookingAmount)}
-                </strong>
-              </p>
+            <div className="space-y-4 text-sm">
+              <div className="grid grid-cols-1 gap-3 rounded-xl bg-secondary/50 p-3.5 sm:grid-cols-2">
+                <div>
+                  <p className="text-xs text-muted-foreground">Event Venue</p>
+                  <p className="font-medium">{inspectBooking.eventLocation}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    Fixed Package Rate &amp; Total
+                  </p>
+                  <p className="font-mono">
+                    {inspectBooking.guestCount} guests ×{" "}
+                    {formatBdt(inspectBooking.packagePriceSnapshot)} ={" "}
+                    <strong className="text-primary">
+                      {formatBdt(inspectBooking.totalBookingAmount)}
+                    </strong>
+                  </p>
+                </div>
+              </div>
+
               {inspectBooking.specialInstructions ? (
-                <div className="rounded-xl bg-secondary/50 p-3">
+                <div className="rounded-xl border border-border p-3">
                   <p className="text-xs font-semibold text-muted-foreground">
                     Customer Instructions
                   </p>
                   <p className="mt-1">{inspectBooking.specialInstructions}</p>
                 </div>
               ) : null}
+
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+                  Included Menu Items (
+                  {inspectBooking.packageSnapshot.includedMenuItems.length})
+                </p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 max-h-60 overflow-y-auto">
+                  {inspectBooking.packageSnapshot.includedMenuItems.map(
+                    (item, idx) => (
+                      <div
+                        key={`${item.name}-${idx}`}
+                        className="flex items-center gap-2.5 rounded-xl border border-border p-2"
+                      >
+                        {item.image ? (
+                          <img
+                            src={getSafeImageSrc(item.image)}
+                            alt={item.name}
+                            className="h-11 w-12 shrink-0 rounded-lg object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-11 w-12 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary/60">
+                            <Utensils className="h-4 w-4" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <Badge variant="secondary" className="text-[10px]">
+                            {item.foodCategory}
+                          </Badge>
+                          <p className="mt-0.5 truncate text-xs font-semibold">
+                            {item.name}
+                          </p>
+                        </div>
+                      </div>
+                    )
+                  )}
+                </div>
+              </div>
             </div>
           ) : null}
         </DialogContent>

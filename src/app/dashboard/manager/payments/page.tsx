@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Clock, DollarSign } from "lucide-react";
+import { CheckCircle2, Clock, DollarSign, Eye } from "lucide-react";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import {
   DashboardSkeleton,
@@ -9,7 +10,15 @@ import {
   ErrorState,
 } from "@/components/shared/StateFeedback";
 import { PaymentStatusBadge } from "@/components/shared/StatusBadge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -20,8 +29,12 @@ import {
 } from "@/components/ui/table";
 import { formatBdt, formatDate, formatDateTime } from "@/lib/utils";
 import { paymentsApi } from "@/services/api";
+import type { PaymentRecord } from "@/types";
 
 export default function ManagerPaymentsPage() {
+  const [inspectPayment, setInspectPayment] = useState<PaymentRecord | null>(
+    null
+  );
   const query = useQuery({
     queryKey: ["payments", "manager"],
     queryFn: () => paymentsApi.getManagerPayments(),
@@ -140,6 +153,7 @@ export default function ManagerPaymentsPage() {
                   <TableHead>Amount</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Date</TableHead>
+                  <TableHead className="text-right">Details</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -167,6 +181,15 @@ export default function ManagerPaymentsPage() {
                       <TableCell className="text-xs text-muted-foreground">
                         {formatDateTime(p.paymentTimestamp || p.createdAt)}
                       </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setInspectPayment(p)}
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                        </Button>
+                      </TableCell>
                     </TableRow>
                   );
                 })}
@@ -175,6 +198,57 @@ export default function ManagerPaymentsPage() {
           )}
         </CardContent>
       </Card>
+
+      <Dialog
+        open={Boolean(inspectPayment)}
+        onOpenChange={(open) => !open && setInspectPayment(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Transaction Details</DialogTitle>
+            <DialogDescription className="font-mono text-xs">
+              {inspectPayment?.transactionId}
+            </DialogDescription>
+          </DialogHeader>
+          {inspectPayment ? (
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Status</span>
+                <PaymentStatusBadge status={inspectPayment.transactionStatus} />
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Amount</span>
+                <span className="font-mono font-semibold text-primary">
+                  {formatBdt(inspectPayment.amount)} ({inspectPayment.currency})
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Gateway &amp; Method</span>
+                <span>
+                  {inspectPayment.paymentGateway} •{" "}
+                  {inspectPayment.paymentMethod}
+                </span>
+              </div>
+              {inspectPayment.gatewayTransactionRef ? (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Gateway Val ID</span>
+                  <span className="font-mono text-xs">
+                    {inspectPayment.gatewayTransactionRef}
+                  </span>
+                </div>
+              ) : null}
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Timestamp</span>
+                <span>
+                  {formatDateTime(
+                    inspectPayment.paymentTimestamp || inspectPayment.createdAt
+                  )}
+                </span>
+              </div>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
