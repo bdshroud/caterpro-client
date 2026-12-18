@@ -1,9 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Eye, Search, ShieldOff, ShieldCheck, X } from "lucide-react";
+import {
+  Check,
+  Eye,
+  Loader2,
+  Plus,
+  Search,
+  ShieldCheck,
+  ShieldOff,
+  X,
+} from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import type { z } from "zod";
+import { ImageUploadField } from "@/components/shared/ImageUploadField";
 import {
   DashboardSkeleton,
   EmptyState,
@@ -25,6 +38,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input, Textarea } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -41,8 +55,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatBdt, formatDate } from "@/lib/utils";
+import { adminCreateManagerSchema } from "@/schemas";
 import { ApiClientError, managersApi } from "@/services/api";
 import type { ManagerProfile } from "@/types";
+
+type AdminCreateManagerValues = z.infer<typeof adminCreateManagerSchema>;
 
 export default function AdminManagersPage() {
   const queryClient = useQueryClient();
@@ -51,6 +68,27 @@ export default function AdminManagersPage() {
   const [inspectId, setInspectId] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<ManagerProfile | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+
+  const {
+    register: registerCreate,
+    control: controlCreate,
+    reset: resetCreate,
+    handleSubmit: handleCreateSubmit,
+    formState: { errors: createErrors },
+  } = useForm<AdminCreateManagerValues>({
+    resolver: zodResolver(adminCreateManagerSchema),
+    defaultValues: {
+      email: "",
+      name: "",
+      password: "",
+      businessName: "",
+      businessDescription: "",
+      contactNumber: "",
+      address: "",
+      businessImage: "",
+    },
+  });
 
   const listQuery = useQuery({
     queryKey: ["admin", "managers", search, approvalFilter],
@@ -111,6 +149,32 @@ export default function AdminManagersPage() {
     },
   });
 
+  const createManagerMutation = useMutation({
+    mutationFn: (vals: AdminCreateManagerValues) =>
+      managersApi.adminCreate({
+        email: vals.email,
+        name: vals.name || undefined,
+        password: vals.password || undefined,
+        businessName: vals.businessName,
+        businessDescription: vals.businessDescription,
+        contactNumber: vals.contactNumber,
+        address: vals.address,
+        businessImage: vals.businessImage || undefined,
+      }),
+    onSuccess: () => {
+      toast.success("Catering manager created & authorized");
+      setCreateOpen(false);
+      resetCreate();
+      void queryClient.invalidateQueries({ queryKey: ["admin", "managers"] });
+      void queryClient.invalidateQueries({ queryKey: ["analytics", "admin"] });
+    },
+    onError: (err) => {
+      toast.error(
+        err instanceof ApiClientError ? err.message : "Failed to create manager"
+      );
+    },
+  });
+
   if (listQuery.isLoading) return <DashboardSkeleton />;
 
   if (listQuery.isError) {
@@ -126,14 +190,20 @@ export default function AdminManagersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-3xl font-bold text-primary">
-          Manage Catering Managers
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Authorize pending catering partners, inspect associated packages and
-          bookings, or toggle active status.
-        </p>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="font-display text-3xl font-bold text-primary">
+            Manage Catering Managers
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Add or authorize catering partners, inspect associated packages and
+            bookings, or toggle active status.
+          </p>
+        </div>
+        <Button onClick={() => setCreateOpen(true)}>
+          <Plus className="h-4 w-4" />
+          Add / Authorize Manager
+        </Button>
       </div>
 
       <Card className="p-4 flex flex-col gap-3 sm:flex-row">
@@ -388,6 +458,152 @@ export default function AdminManagersPage() {
               Confirm Reject
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add / Authorize Manager Modal */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Add or Authorize Catering Manager</DialogTitle>
+            <DialogDescription>
+              Authorize an existing user by email, or enter full name and
+              initial password to provision a brand-new approved manager account.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={handleCreateSubmit((vals) =>
+              createManagerMutation.mutate(vals)
+            )}
+            className="space-y-4"
+          >
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="am-email">User Email</Label>
+                <Input
+                  id="am-email"
+                  type="email"
+                  placeholder="partner@kitchen.bd"
+                  {...registerCreate("email")}
+                />
+                {createErrors.email ? (
+                  <p className="text-xs text-destructive">
+                    {createErrors.email.message}
+                  </p>
+                ) : null}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="am-name">Full Name (If New)</Label>
+                <Input
+                  id="am-name"
+                  placeholder="Chef Rahim"
+                  {...registerCreate("name")}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="am-pass">Password (If New)</Label>
+                <Input
+                  id="am-pass"
+                  type="password"
+                  placeholder="Min 8 chars"
+                  {...registerCreate("password")}
+                />
+                {createErrors.password ? (
+                  <p className="text-xs text-destructive">
+                    {createErrors.password.message}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="am-bname">Business Name</Label>
+                <Input
+                  id="am-bname"
+                  placeholder="Dastarkhwan Royal Catering"
+                  {...registerCreate("businessName")}
+                />
+                {createErrors.businessName ? (
+                  <p className="text-xs text-destructive">
+                    {createErrors.businessName.message}
+                  </p>
+                ) : null}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="am-phone">Contact Number</Label>
+                <Input
+                  id="am-phone"
+                  placeholder="+8801711000000"
+                  {...registerCreate("contactNumber")}
+                />
+                {createErrors.contactNumber ? (
+                  <p className="text-xs text-destructive">
+                    {createErrors.contactNumber.message}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="am-addr">Business Address</Label>
+              <Input
+                id="am-addr"
+                placeholder="Gulshan 2, Dhaka"
+                {...registerCreate("address")}
+              />
+              {createErrors.address ? (
+                <p className="text-xs text-destructive">
+                  {createErrors.address.message}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="am-desc">Culinary Specialty</Label>
+              <Textarea
+                id="am-desc"
+                placeholder="Describe specialty cuisines and service capacity..."
+                {...registerCreate("businessDescription")}
+              />
+              {createErrors.businessDescription ? (
+                <p className="text-xs text-destructive">
+                  {createErrors.businessDescription.message}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Business Banner Image (Optional)</Label>
+              <Controller
+                control={controlCreate}
+                name="businessImage"
+                render={({ field }) => (
+                  <ImageUploadField
+                    value={field.value || ""}
+                    onChange={field.onChange}
+                    folder="managers"
+                  />
+                )}
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCreateOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createManagerMutation.isPending}>
+                {createManagerMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : null}
+                Create &amp; Authorize Manager
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

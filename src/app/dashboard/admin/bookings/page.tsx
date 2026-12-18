@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Eye, Search } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, Eye, Loader2, Search, ShieldAlert } from "lucide-react";
+import { toast } from "sonner";
 import {
   DashboardSkeleton,
   EmptyState,
@@ -12,17 +13,20 @@ import {
   BookingStatusBadge,
   PaymentStatusBadge,
 } from "@/components/shared/StatusBadge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -39,10 +43,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatBdt, formatDate } from "@/lib/utils";
-import { bookingsApi, managersApi } from "@/services/api";
+import { ApiClientError, bookingsApi, managersApi } from "@/services/api";
 import type { Booking } from "@/types";
 
 export default function AdminBookingsPage() {
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [managerId, setManagerId] = useState("all");
   const [bookingStatus, setBookingStatus] = useState("all");
@@ -50,6 +55,36 @@ export default function AdminBookingsPage() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [inspectBooking, setInspectBooking] = useState<Booking | null>(null);
+  const [modFlagged, setModFlagged] = useState(false);
+  const [modNotes, setModNotes] = useState("");
+
+  const moderateMutation = useMutation({
+    mutationFn: ({
+      id,
+      isFlagged,
+      adminNotes,
+      action,
+    }: {
+      id: string;
+      isFlagged?: boolean;
+      adminNotes?: string;
+      action?: "flag_only" | "cancel_booking";
+    }) => bookingsApi.adminModerate(id, { isFlagged, adminNotes, action }),
+    onSuccess: (_res, vars) => {
+      toast.success(
+        vars.action === "cancel_booking"
+          ? "Booking cancelled by compliance"
+          : "Moderation notes updated"
+      );
+      setInspectBooking(null);
+      void queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+    },
+    onError: (err) => {
+      toast.error(
+        err instanceof ApiClientError ? err.message : "Moderation update failed"
+      );
+    },
+  });
 
   const managersQuery = useQuery({
     queryKey: ["admin", "managers-filter"],
@@ -248,13 +283,23 @@ export default function AdminBookingsPage() {
                       <div className="flex flex-col gap-1">
                         <BookingStatusBadge status={b.bookingStatus} />
                         <PaymentStatusBadge status={b.paymentStatus} />
+                        {b.isFlagged ? (
+                          <Badge variant="destructive" className="w-fit text-[10px]">
+                            <AlertTriangle className="h-3 w-3" />
+                            Flagged
+                          </Badge>
+                        ) : null}
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => setInspectBooking(b)}
+                        onClick={() => {
+                          setInspectBooking(b);
+                          setModFlagged(Boolean(b.isFlagged));
+                          setModNotes(b.adminNotes || "");
+                        }}
                       >
                         <Eye className="h-3.5 w-3.5" />
                       </Button>
@@ -303,6 +348,66 @@ export default function AdminBookingsPage() {
                   {inspectBooking.specialInstructions}
                 </p>
               ) : null}
+
+              <div className="border-t border-border pt-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="mod-flag" className="flex items-center gap-1.5">
+                    <ShieldAlert className="h-4 w-4 text-destructive" />
+                    Flag Suspicious / Reported Issue
+                  </Label>
+                  <Switch
+                    id="mod-flag"
+                    checked={modFlagged}
+                    onCheckedChange={setModFlagged}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="mod-notes">Compliance / Issue Notes</Label>
+                  <Textarea
+                    id="mod-notes"
+                    value={modNotes}
+                    onChange={(e) => setModNotes(e.target.value)}
+                    placeholder="Document reported issues or fraud review notes..."
+                  />
+                </div>
+                <DialogFooter className="gap-2 pt-2">
+                  {inspectBooking.paymentStatus !== "Paid" &&
+                  !["Cancelled", "Rejected"].includes(
+                    inspectBooking.bookingStatus
+                  ) ? (
+                    <Button
+                      variant="destructive"
+                      disabled={moderateMutation.isPending}
+                      onClick={() =>
+                        moderateMutation.mutate({
+                          id: inspectBooking._id,
+                          isFlagged: true,
+                          adminNotes: modNotes,
+                          action: "cancel_booking",
+                        })
+                      }
+                    >
+                      Cancel Fraudulent/Disputed Booking
+                    </Button>
+                  ) : null}
+                  <Button
+                    disabled={moderateMutation.isPending}
+                    onClick={() =>
+                      moderateMutation.mutate({
+                        id: inspectBooking._id,
+                        isFlagged: modFlagged,
+                        adminNotes: modNotes,
+                        action: "flag_only",
+                      })
+                    }
+                  >
+                    {moderateMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : null}
+                    Save Compliance Review
+                  </Button>
+                </DialogFooter>
+              </div>
             </div>
           ) : null}
         </DialogContent>

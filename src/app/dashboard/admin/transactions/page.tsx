@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Clock, CreditCard, Search, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, CreditCard, Eye, Search, XCircle } from "lucide-react";
 import { MonthlyRevenueChart } from "@/components/dashboard/AnalyticsCharts";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import {
@@ -11,7 +11,15 @@ import {
   ErrorState,
 } from "@/components/shared/StateFeedback";
 import { PaymentStatusBadge } from "@/components/shared/StatusBadge";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -28,12 +36,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatBdt, formatDateTime } from "@/lib/utils";
+import { formatBdt, formatDate, formatDateTime } from "@/lib/utils";
 import { analyticsApi, paymentsApi } from "@/services/api";
+import type { PaymentRecord } from "@/types";
 
 export default function AdminTransactionsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [inspectPayment, setInspectPayment] = useState<PaymentRecord | null>(
+    null
+  );
 
   const txQuery = useQuery({
     queryKey: ["admin", "transactions", search, statusFilter],
@@ -61,7 +73,7 @@ export default function AdminTransactionsPage() {
     );
   }
 
-  const { payments, stats } = txQuery.data!.data;
+  const { payments, stats, awaitingPaymentBookings } = txQuery.data!.data;
   const statMap = new Map(stats.map((s) => [s._id, s]));
 
   return (
@@ -110,6 +122,62 @@ export default function AdminTransactionsPage() {
         />
       ) : null}
 
+      {awaitingPaymentBookings.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl text-primary">
+              Completed Bookings Awaiting Customer Payment (
+              {awaitingPaymentBookings.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Customer</TableHead>
+                  <TableHead>Manager</TableHead>
+                  <TableHead>Package</TableHead>
+                  <TableHead>Event Date</TableHead>
+                  <TableHead>Amount Due</TableHead>
+                  <TableHead>Payment Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {awaitingPaymentBookings.map((b) => {
+                  const customer =
+                    typeof b.customer === "object" ? b.customer : null;
+                  const manager =
+                    typeof b.manager === "object" ? b.manager : null;
+                  return (
+                    <TableRow key={b._id}>
+                      <TableCell>
+                        <p className="font-medium text-sm">{customer?.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {customer?.email}
+                        </p>
+                      </TableCell>
+                      <TableCell className="text-sm">{manager?.name}</TableCell>
+                      <TableCell className="text-sm">
+                        {b.packageSnapshot.packageName}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {formatDate(b.eventDate)}
+                      </TableCell>
+                      <TableCell className="font-mono font-semibold text-primary">
+                        {formatBdt(b.totalBookingAmount)}
+                      </TableCell>
+                      <TableCell>
+                        <PaymentStatusBadge status={b.paymentStatus} />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card className="p-4 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -153,6 +221,7 @@ export default function AdminTransactionsPage() {
                 <TableHead>Amount</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Timestamp</TableHead>
+                <TableHead className="text-right">Details</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -183,6 +252,15 @@ export default function AdminTransactionsPage() {
                     <TableCell className="text-xs text-muted-foreground">
                       {formatDateTime(p.paymentTimestamp || p.createdAt)}
                     </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setInspectPayment(p)}
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 );
               })}
@@ -190,6 +268,57 @@ export default function AdminTransactionsPage() {
           </Table>
         </Card>
       )}
+
+      <Dialog
+        open={Boolean(inspectPayment)}
+        onOpenChange={(open) => !open && setInspectPayment(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Transaction Audit Details</DialogTitle>
+            <DialogDescription className="font-mono text-xs">
+              {inspectPayment?.transactionId}
+            </DialogDescription>
+          </DialogHeader>
+          {inspectPayment ? (
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Status</span>
+                <PaymentStatusBadge status={inspectPayment.transactionStatus} />
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Amount</span>
+                <span className="font-mono font-semibold text-primary">
+                  {formatBdt(inspectPayment.amount)} ({inspectPayment.currency})
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Gateway &amp; Method</span>
+                <span>
+                  {inspectPayment.paymentGateway} •{" "}
+                  {inspectPayment.paymentMethod}
+                </span>
+              </div>
+              {inspectPayment.gatewayTransactionRef ? (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Gateway Val ID</span>
+                  <span className="font-mono text-xs">
+                    {inspectPayment.gatewayTransactionRef}
+                  </span>
+                </div>
+              ) : null}
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Timestamp</span>
+                <span>
+                  {formatDateTime(
+                    inspectPayment.paymentTimestamp || inspectPayment.createdAt
+                  )}
+                </span>
+              </div>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
