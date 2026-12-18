@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   Compass,
   Handshake,
+  Heart,
   LayoutDashboard,
   User as UserIcon,
 } from "lucide-react";
@@ -29,6 +30,11 @@ const CUSTOMER_NAV: DashboardNavItem[] = [
     href: "/dashboard/customer/bookings",
     label: "My Bookings",
     icon: CalendarCheck,
+  },
+  {
+    href: "/dashboard/customer/wishlist",
+    label: "Saved Wishlist",
+    icon: Heart,
   },
   {
     href: "/dashboard/customer/partner",

@@ -70,3 +70,14 @@ h3,
   font-family: var(--font-serif);
   letter-spacing: -0.015em;
 }
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

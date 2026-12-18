@@ -11,8 +11,10 @@ import {
   CreditCard,
   Loader2,
   MapPin,
+  Printer,
   Star,
   Users,
+  Utensils,
   XCircle,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -179,7 +181,16 @@ export default function CustomerBookingDetailPage({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3 no-print">
+          {["Confirmed", "Preparation", "In Progress", "Completed"].includes(
+            booking.bookingStatus
+          ) ? (
+            <Button variant="outline" onClick={() => window.print()}>
+              <Printer className="h-4 w-4" />
+              Download Summary (PDF)
+            </Button>
+          ) : null}
+
           {booking.bookingStatus === "Pending" ? (
             <Button
               variant="destructive"
@@ -311,11 +322,17 @@ export default function CustomerBookingDetailPage({
                       key={`${item.name}-${idx}`}
                       className="flex items-center gap-3 rounded-xl border border-border p-2.5"
                     >
-                      <img
-                        src={getSafeImageSrc(item.image)}
-                        alt={item.name}
-                        className="h-12 w-14 shrink-0 rounded-lg object-cover"
-                      />
+                      {item.image ? (
+                        <img
+                          src={getSafeImageSrc(item.image)}
+                          alt={item.name}
+                          className="h-12 w-14 shrink-0 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-12 w-14 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary/60">
+                          <Utensils className="h-4 w-4" />
+                        </div>
+                      )}
                       <div className="min-w-0">
                         <Badge variant="secondary" className="text-[10px]">
                           {item.foodCategory}

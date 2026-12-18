@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, MapPin, Star, Users } from "lucide-react";
+import { WishlistButton } from "@/components/packages/WishlistButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -37,6 +38,9 @@ export function PackageCard({ pkg }: { pkg: CateringPackage }) {
               Featured
             </Badge>
           ) : null}
+        </div>
+        <div className="absolute right-3 top-3">
+          <WishlistButton packageId={pkg._id} />
         </div>
       </div>
 

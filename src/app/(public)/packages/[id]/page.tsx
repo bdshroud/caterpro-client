@@ -20,6 +20,7 @@ import {
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
+import { WishlistButton } from "@/components/packages/WishlistButton";
 import { ErrorState, PackageGridSkeleton } from "@/components/shared/StateFeedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -192,17 +193,20 @@ export default function PackageDetailPage({
           </div>
 
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Badge variant="secondary">{category?.name || "Catering"}</Badge>
-              {pkg.featuredStatus ? (
-                <Badge variant="accent">Featured Package</Badge>
-              ) : null}
-              {pkg.reviewCount > 0 ? (
-                <Badge variant="outline" className="gap-1">
-                  <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-                  {pkg.averageRating.toFixed(1)} ({pkg.reviewCount} reviews)
-                </Badge>
-              ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Badge variant="secondary">{category?.name || "Catering"}</Badge>
+                {pkg.featuredStatus ? (
+                  <Badge variant="accent">Featured Package</Badge>
+                ) : null}
+                {pkg.reviewCount > 0 ? (
+                  <Badge variant="outline" className="gap-1">
+                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                    {pkg.averageRating.toFixed(1)} ({pkg.reviewCount} reviews)
+                  </Badge>
+                ) : null}
+              </div>
+              <WishlistButton packageId={pkg._id} className="h-9 w-9" />
             </div>
 
             <h1 className="font-display text-4xl font-bold text-primary sm:text-5xl">
@@ -235,13 +239,19 @@ export default function PackageDetailPage({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {pkg.includedMenuItems.map((item, idx) => (
                 <Card key={item._id || `${item.name}-${idx}`} className="overflow-hidden flex flex-col">
-                  <div className="h-40 w-full overflow-hidden bg-muted">
-                    <img
-                      src={getSafeImageSrc(item.image)}
-                      alt={item.name}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
+                  {item.image ? (
+                    <div className="h-40 w-full overflow-hidden bg-muted">
+                      <img
+                        src={getSafeImageSrc(item.image)}
+                        alt={item.name}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex h-24 w-full items-center justify-center bg-secondary/50 text-primary/45">
+                      <Utensils className="h-7 w-7" />
+                    </div>
+                  )}
                   <div className="p-4 flex-1 flex flex-col">
                     <Badge variant="secondary" className="w-fit text-[11px]">
                       {item.foodCategory}
