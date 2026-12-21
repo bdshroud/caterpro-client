@@ -26,7 +26,12 @@ interface ChatMessage {
   packages?: AiPackageRecommendation[];
   suggestedQuestions?: string[];
   error?: boolean;
+  quotaFallback?: boolean;
 }
+
+const MAX_HISTORY_MESSAGES = 4;
+const MAX_HISTORY_ITEM_CHARS = 500;
+const MAX_INPUT_CHARS = 600;
 
 const STARTER_PROMPTS = [
   "I'm organizing a birthday party for 80 guests with a budget of 40,000 BDT. Suggest a suitable package.",
@@ -76,13 +81,20 @@ export function CaterProAssistantWidget() {
 
     try {
       const history = nextMessages
-        .filter((m) => m.id !== "welcome" && !m.error)
-        .slice(-8)
-        .map((m) => ({ role: m.role, content: m.content }));
+        .slice(0, -1)
+        .filter((m) => m.id !== "welcome" && !m.error && !m.quotaFallback)
+        .slice(-MAX_HISTORY_MESSAGES)
+        .map((m) => ({
+          role: m.role,
+          content:
+            m.content.length > MAX_HISTORY_ITEM_CHARS
+              ? `${m.content.slice(0, MAX_HISTORY_ITEM_CHARS - 1)}…`
+              : m.content,
+        }));
 
       const res = await aiApi.chat({
         message: trimmed,
-        history: history.slice(0, -1),
+        history,
         preferences: {
           ...(guestCount ? { guestCount: Number(guestCount) } : {}),
           ...(budgetBdt ? { budgetBdt: Number(budgetBdt) } : {}),
@@ -101,6 +113,11 @@ export function CaterProAssistantWidget() {
         },
       ]);
     } catch (err) {
+      const isQuotaOrLimit =
+        err instanceof ApiClientError &&
+        (err.status === 429 ||
+          err.code === "AI_QUOTA_EXCEEDED" ||
+          err.code === "RATE_LIMIT_EXCEEDED");
       const errMessage =
         err instanceof ApiClientError
           ? err.message
@@ -108,10 +125,11 @@ export function CaterProAssistantWidget() {
       setMessages((prev) => [
         ...prev,
         {
-          id: nextId("err"),
+          id: nextId(isQuotaOrLimit ? "quota" : "err"),
           role: "assistant",
           content: errMessage,
-          error: true,
+          error: !isQuotaOrLimit,
+          quotaFallback: isQuotaOrLimit,
         },
       ]);
     } finally {
@@ -203,12 +221,23 @@ export function CaterProAssistantWidget() {
                   className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
                     msg.role === "user"
                       ? "bg-primary text-primary-foreground rounded-br-sm"
-                      : msg.error
-                        ? "border border-red-200 bg-red-50 text-destructive rounded-bl-sm"
-                        : "border border-border bg-card text-foreground rounded-bl-sm shadow-xs"
+                      : msg.quotaFallback
+                        ? "border border-amber-200 bg-amber-50 text-amber-950 rounded-bl-sm"
+                        : msg.error
+                          ? "border border-red-200 bg-red-50 text-destructive rounded-bl-sm"
+                          : "border border-border bg-card text-foreground rounded-bl-sm shadow-xs"
                   }`}
                 >
                   {msg.content}
+                  {msg.quotaFallback || msg.error ? (
+                    <Link
+                      href="/packages"
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary underline underline-offset-2 hover:text-accent"
+                    >
+                      Browse Live Packages
+                      <ArrowRight className="h-3 w-3" />
+                    </Link>
+                  ) : null}
                 </div>
 
                 {msg.packages && msg.packages.length > 0 ? (
@@ -286,6 +315,7 @@ export function CaterProAssistantWidget() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about packages, guests, or budget..."
               disabled={isLoading}
+              maxLength={MAX_INPUT_CHARS}
               className="h-10"
               aria-label="Message CaterPro Assistant"
             />
