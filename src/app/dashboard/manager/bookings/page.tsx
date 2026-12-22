@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Eye, Loader2, Utensils, X } from "lucide-react";
-import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
+import { Eye, Utensils } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   DashboardSkeleton,
@@ -20,12 +19,9 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -35,52 +31,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatBdt, formatDate, getSafeImageSrc } from "@/lib/utils";
-import { ApiClientError, bookingsApi } from "@/services/api";
+import { bookingsApi } from "@/services/api";
 import type { Booking } from "@/types";
 
 export default function ManagerBookingsPage() {
-  const queryClient = useQueryClient();
   const [inspectBooking, setInspectBooking] = useState<Booking | null>(null);
-  const [rejectTarget, setRejectTarget] = useState<Booking | null>(null);
-  const [rejectionReason, setRejectionReason] = useState("");
 
   const query = useQuery({
     queryKey: ["bookings", "manager"],
     queryFn: () => bookingsApi.getManagerBookings({ limit: 50 }),
-  });
-
-  const decisionMutation = useMutation({
-    mutationFn: ({
-      id,
-      decision,
-      reason,
-    }: {
-      id: string;
-      decision: "Confirmed" | "Rejected";
-      reason?: string;
-    }) =>
-      bookingsApi.decision(id, {
-        decision,
-        ...(reason ? { rejectionReason: reason } : {}),
-      }),
-    onSuccess: (_res, vars) => {
-      toast.success(
-        vars.decision === "Confirmed"
-          ? "Booking request accepted!"
-          : "Booking request declined"
-      );
-      setRejectTarget(null);
-      setRejectionReason("");
-      void queryClient.invalidateQueries({ queryKey: ["bookings", "manager"] });
-      void queryClient.invalidateQueries({ queryKey: ["analytics", "manager"] });
-    },
-    onError: (err) => {
-      toast.error(
-        err instanceof ApiClientError
-          ? err.message
-          : "Failed to process decision"
-      );
-    },
   });
 
   if (query.isLoading) return <DashboardSkeleton />;
@@ -103,8 +62,7 @@ export default function ManagerBookingsPage() {
           Booking Requests
         </h2>
         <p className="text-sm text-muted-foreground">
-          Review incoming customer requests at fixed package pricing and accept
-          or decline them.
+          Review your assigned customer requests and approved event details.
         </p>
       </div>
 
@@ -181,31 +139,6 @@ export default function ManagerBookingsPage() {
                         >
                           <Eye className="h-3.5 w-3.5" />
                         </Button>
-                        {b.bookingStatus === "Pending" ? (
-                          <>
-                            <Button
-                              size="sm"
-                              disabled={decisionMutation.isPending}
-                              onClick={() =>
-                                decisionMutation.mutate({
-                                  id: b._id,
-                                  decision: "Confirmed",
-                                })
-                              }
-                            >
-                              <Check className="h-3.5 w-3.5" />
-                              Accept
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="destructive"
-                              onClick={() => setRejectTarget(b)}
-                            >
-                              <X className="h-3.5 w-3.5" />
-                              Reject
-                            </Button>
-                          </>
-                        ) : null}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -302,52 +235,6 @@ export default function ManagerBookingsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Reject Reason Modal */}
-      <Dialog
-        open={Boolean(rejectTarget)}
-        onOpenChange={(open) => !open && setRejectTarget(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Decline Booking Request</DialogTitle>
-            <DialogDescription>
-              Provide a clear reason so the customer knows why this date or
-              request cannot be fulfilled.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="rej-reason">Reason</Label>
-            <Textarea
-              id="rej-reason"
-              value={rejectionReason}
-              onChange={(e) => setRejectionReason(e.target.value)}
-              placeholder="e.g. Kitchen capacity fully booked on this date"
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRejectTarget(null)}>
-              Back
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={decisionMutation.isPending}
-              onClick={() =>
-                rejectTarget &&
-                decisionMutation.mutate({
-                  id: rejectTarget._id,
-                  decision: "Rejected",
-                  reason: rejectionReason,
-                })
-              }
-            >
-              {decisionMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : null}
-              Confirm Rejection
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

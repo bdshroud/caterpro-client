@@ -13,6 +13,7 @@ export function BookingStatusBadge({ status }: { status: BookingStatus }) {
     "warning" | "info" | "accent" | "success" | "destructive" | "secondary"
   > = {
     Pending: "warning",
+    Approved: "info",
     Confirmed: "info",
     Preparation: "accent",
     "In Progress": "accent",

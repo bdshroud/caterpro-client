@@ -3,6 +3,7 @@ export type AccountStatus = "Active" | "Suspended";
 export type ManagerApprovalStatus = "Pending" | "Approved" | "Rejected";
 export type BookingStatus =
   | "Pending"
+  | "Approved"
   | "Confirmed"
   | "Preparation"
   | "In Progress"
@@ -137,6 +138,14 @@ export interface Booking {
   bookingStatus: BookingStatus;
   paymentStatus: PaymentStatus;
   rejectionReason?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  managerHistory?: {
+    manager: string;
+    changedBy: string;
+    note?: string;
+    changedAt: string;
+  }[];
   isFlagged?: boolean;
   adminNotes?: string;
   statusHistory: BookingStatusHistoryItem[];

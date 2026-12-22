@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Package,
   Users,
+  XCircle,
 } from "lucide-react";
 import {
   DashboardShell,
@@ -43,9 +44,30 @@ const ADMIN_NAV: DashboardNavItem[] = [
     icon: FolderTree,
   },
   {
-    href: "/dashboard/admin/bookings",
-    label: "Manage Bookings",
+    href: "/dashboard/admin/booking-management/all",
+    label: "All Booking Requests",
     icon: CalendarCheck,
+    sectionLabel: "Booking Management",
+  },
+  {
+    href: "/dashboard/admin/booking-management/pending",
+    label: "Pending Bookings",
+    icon: CalendarCheck,
+  },
+  {
+    href: "/dashboard/admin/booking-management/approved",
+    label: "Approved Bookings",
+    icon: CalendarCheck,
+  },
+  {
+    href: "/dashboard/admin/booking-management/rejected",
+    label: "Rejected Bookings",
+    icon: XCircle,
+  },
+  {
+    href: "/dashboard/admin/booking-management/cancelled",
+    label: "Cancelled Bookings",
+    icon: XCircle,
   },
   {
     href: "/dashboard/admin/transactions",

@@ -41,6 +41,7 @@ const NEXT_STAGE_MAP: Record<
   string,
   { next: "Preparation" | "In Progress" | "Completed"; label: string }
 > = {
+  Approved: { next: "Preparation", label: "Start Preparation" },
   Confirmed: { next: "Preparation", label: "Start Preparation" },
   Preparation: { next: "In Progress", label: "Mark In Progress" },
   "In Progress": { next: "Completed", label: "Mark Completed" },
@@ -90,7 +91,9 @@ export default function ManagerEventsPage() {
   });
 
   const all = query.data?.data ?? [];
-  const upcoming = all.filter((b) => b.bookingStatus === "Confirmed");
+  const upcoming = all.filter((b) =>
+    ["Approved", "Confirmed"].includes(b.bookingStatus)
+  );
   const ongoing = all.filter((b) =>
     ["Preparation", "In Progress"].includes(b.bookingStatus)
   );
@@ -98,7 +101,7 @@ export default function ManagerEventsPage() {
   const activeEvents = useMemo(
     () =>
       all.filter((b) =>
-        ["Confirmed", "Preparation", "In Progress", "Completed"].includes(
+        ["Approved", "Confirmed", "Preparation", "In Progress", "Completed"].includes(
           b.bookingStatus
         )
       ),
@@ -218,7 +221,7 @@ export default function ManagerEventsPage() {
           Manage Events &amp; Schedule Calendar
         </h2>
         <p className="text-sm text-muted-foreground">
-          Advance confirmed events strictly through Confirmed → Preparation → In
+          Advance approved events strictly through Approved → Preparation → In
           Progress → Completed, or inspect your monthly schedule calendar.
         </p>
       </div>

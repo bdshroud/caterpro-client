@@ -368,6 +368,24 @@ export const bookingsApi = {
       body: JSON.stringify(body),
       auth: "required",
     }),
+  adminDecision: (
+    id: string,
+    body: {
+      decision: "Approved" | "Confirmed" | "Rejected";
+      rejectionReason?: string;
+    }
+  ) =>
+    apiFetch<Booking>(`/api/bookings/${id}/decision`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+      auth: "required",
+    }),
+  assignManager: (id: string, managerId: string) =>
+    apiFetch<Booking>(`/api/bookings/${id}/assign-manager`, {
+      method: "PATCH",
+      body: JSON.stringify({ managerId }),
+      auth: "required",
+    }),
   updateStatus: (
     id: string,
     body: {

@@ -51,6 +51,7 @@ import { ApiClientError, bookingsApi, paymentsApi, reviewsApi } from "@/services
 
 const PROGRESS_STAGES = [
   "Pending",
+  "Approved",
   "Confirmed",
   "Preparation",
   "In Progress",
@@ -182,7 +183,7 @@ export default function CustomerBookingDetailPage({
         </div>
 
         <div className="flex flex-wrap gap-3 no-print">
-          {["Confirmed", "Preparation", "In Progress", "Completed"].includes(
+          {["Approved", "Confirmed", "Preparation", "In Progress", "Completed"].includes(
             booking.bookingStatus
           ) ? (
             <Button variant="outline" onClick={() => window.print()}>
@@ -254,7 +255,7 @@ export default function CustomerBookingDetailPage({
           </div>
         </Card>
       ) : (
-        <Card className="border-red-200 bg-red-50/50 p-5 text-sm">
+        <Card className="border-red-200 bg-red-50/50 p-5 text-sm dark:border-red-900 dark:bg-red-950/30">
           <p className="font-semibold text-destructive">
             Booking {booking.bookingStatus}
           </p>

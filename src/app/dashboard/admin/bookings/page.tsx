@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Eye, Loader2, Search, ShieldAlert } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Eye,
+  Loader2,
+  Search,
+  ShieldAlert,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   DashboardSkeleton,
@@ -44,19 +52,29 @@ import {
 } from "@/components/ui/table";
 import { formatBdt, formatDate } from "@/lib/utils";
 import { ApiClientError, bookingsApi, managersApi } from "@/services/api";
-import type { Booking } from "@/types";
+import type { Booking, BookingStatus } from "@/types";
 
-export default function AdminBookingsPage() {
+interface AdminBookingsPageProps {
+  initialStatus?: BookingStatus | "all";
+}
+
+export default function AdminBookingsPage({
+  initialStatus = "all",
+}: AdminBookingsPageProps) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [managerId, setManagerId] = useState("all");
-  const [bookingStatus, setBookingStatus] = useState("all");
+  const [bookingStatus, setBookingStatus] =
+    useState<BookingStatus | "all">(initialStatus);
   const [paymentStatus, setPaymentStatus] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [inspectBooking, setInspectBooking] = useState<Booking | null>(null);
   const [modFlagged, setModFlagged] = useState(false);
   const [modNotes, setModNotes] = useState("");
+  const [assignManagerId, setAssignManagerId] = useState("");
+  const [rejectTarget, setRejectTarget] = useState<Booking | null>(null);
+  const [rejectionReason, setRejectionReason] = useState("");
 
   const moderateMutation = useMutation({
     mutationFn: ({
@@ -82,6 +100,57 @@ export default function AdminBookingsPage() {
     onError: (err) => {
       toast.error(
         err instanceof ApiClientError ? err.message : "Moderation update failed"
+      );
+    },
+  });
+
+  const decisionMutation = useMutation({
+    mutationFn: ({
+      id,
+      decision,
+      reason,
+    }: {
+      id: string;
+      decision: "Approved" | "Rejected";
+      reason?: string;
+    }) =>
+      bookingsApi.adminDecision(id, {
+        decision,
+        ...(reason ? { rejectionReason: reason } : {}),
+      }),
+    onSuccess: (_res, vars) => {
+      toast.success(
+        vars.decision === "Approved"
+          ? "Booking request approved"
+          : "Booking request rejected"
+      );
+      setRejectTarget(null);
+      setRejectionReason("");
+      setInspectBooking(null);
+      void queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+    },
+    onError: (err) => {
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : "Could not update booking decision"
+      );
+    },
+  });
+
+  const assignMutation = useMutation({
+    mutationFn: ({ id, managerId }: { id: string; managerId: string }) =>
+      bookingsApi.assignManager(id, managerId),
+    onSuccess: () => {
+      toast.success("Responsible manager updated");
+      setInspectBooking(null);
+      void queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+    },
+    onError: (err) => {
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : "Could not assign manager"
       );
     },
   });
@@ -161,7 +230,12 @@ export default function AdminBookingsPage() {
 
         <div className="space-y-1">
           <Label>Booking Status</Label>
-          <Select value={bookingStatus} onValueChange={setBookingStatus}>
+          <Select
+            value={bookingStatus}
+            onValueChange={(value) =>
+              setBookingStatus(value as BookingStatus | "all")
+            }
+          >
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
@@ -169,6 +243,7 @@ export default function AdminBookingsPage() {
               <SelectItem value="all">All Statuses</SelectItem>
               {[
                 "Pending",
+                "Approved",
                 "Confirmed",
                 "Preparation",
                 "In Progress",
@@ -238,6 +313,7 @@ export default function AdminBookingsPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead>Reference / Submitted</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Manager</TableHead>
                 <TableHead>Package &amp; Event</TableHead>
@@ -255,6 +331,14 @@ export default function AdminBookingsPage() {
                   typeof b.manager === "object" ? b.manager : null;
                 return (
                   <TableRow key={b._id}>
+                    <TableCell>
+                      <p className="font-mono text-xs font-semibold">
+                        #{b._id.slice(-8).toUpperCase()}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDate(b.createdAt)}
+                      </p>
+                    </TableCell>
                     <TableCell>
                       <p className="font-semibold text-sm">{customer?.name}</p>
                       <p className="text-xs text-muted-foreground">
@@ -299,6 +383,11 @@ export default function AdminBookingsPage() {
                           setInspectBooking(b);
                           setModFlagged(Boolean(b.isFlagged));
                           setModNotes(b.adminNotes || "");
+                          setAssignManagerId(
+                            typeof b.manager === "object"
+                              ? b.manager.id || b.manager._id || ""
+                              : b.manager
+                          );
                         }}
                       >
                         <Eye className="h-3.5 w-3.5" />
@@ -331,6 +420,55 @@ export default function AdminBookingsPage() {
                 <strong>Event:</strong> {inspectBooking.eventType} on{" "}
                 {formatDate(inspectBooking.eventDate)}
               </p>
+              <div className="rounded-xl border border-border p-3 space-y-2">
+                <Label>Responsible Manager</Label>
+                <div className="flex gap-2">
+                  <Select
+                    value={assignManagerId}
+                    onValueChange={setAssignManagerId}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select manager" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {managers.map((manager) => {
+                        const uid =
+                          typeof manager.user === "object"
+                            ? manager.user.id || manager.user._id || ""
+                            : manager.user;
+                        return (
+                          <SelectItem key={manager._id} value={uid}>
+                            {manager.businessName}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    variant="outline"
+                    disabled={
+                      assignMutation.isPending ||
+                      !assignManagerId ||
+                      ["Rejected", "Cancelled", "Completed"].includes(
+                        inspectBooking.bookingStatus
+                      ) ||
+                      assignManagerId ===
+                        (typeof inspectBooking.manager === "object"
+                          ? inspectBooking.manager.id ||
+                            inspectBooking.manager._id
+                          : inspectBooking.manager)
+                    }
+                    onClick={() =>
+                      assignMutation.mutate({
+                        id: inspectBooking._id,
+                        managerId: assignManagerId,
+                      })
+                    }
+                  >
+                    Assign
+                  </Button>
+                </div>
+              </div>
               <p>
                 <strong>Location:</strong> {inspectBooking.eventLocation}
               </p>
@@ -371,8 +509,35 @@ export default function AdminBookingsPage() {
                   />
                 </div>
                 <DialogFooter className="gap-2 pt-2">
+                  {inspectBooking.bookingStatus === "Pending" ? (
+                    <>
+                      <Button
+                        disabled={decisionMutation.isPending}
+                        onClick={() =>
+                          decisionMutation.mutate({
+                            id: inspectBooking._id,
+                            decision: "Approved",
+                          })
+                        }
+                      >
+                        <Check className="h-4 w-4" />
+                        Approve
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        disabled={decisionMutation.isPending}
+                        onClick={() => {
+                          setRejectTarget(inspectBooking);
+                          setRejectionReason("");
+                        }}
+                      >
+                        <X className="h-4 w-4" />
+                        Reject
+                      </Button>
+                    </>
+                  ) : null}
                   {inspectBooking.paymentStatus !== "Paid" &&
-                  !["Cancelled", "Rejected"].includes(
+                  ["Approved", "Confirmed", "Preparation"].includes(
                     inspectBooking.bookingStatus
                   ) ? (
                     <Button
@@ -387,7 +552,7 @@ export default function AdminBookingsPage() {
                         })
                       }
                     >
-                      Cancel Fraudulent/Disputed Booking
+                      Cancel Approved Booking
                     </Button>
                   ) : null}
                   <Button
@@ -410,6 +575,48 @@ export default function AdminBookingsPage() {
               </div>
             </div>
           ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(rejectTarget)}
+        onOpenChange={(open) => !open && setRejectTarget(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reject Booking Request</DialogTitle>
+            <DialogDescription>
+              Optionally provide a reason for the customer and assigned manager.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="booking-rejection">Rejection reason</Label>
+            <Textarea
+              id="booking-rejection"
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              placeholder="e.g. The selected event date is unavailable"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRejectTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={decisionMutation.isPending}
+              onClick={() =>
+                rejectTarget &&
+                decisionMutation.mutate({
+                  id: rejectTarget._id,
+                  decision: "Rejected",
+                  reason: rejectionReason,
+                })
+              }
+            >
+              Confirm Rejection
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
