@@ -54,7 +54,7 @@ export default function CustomerDashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <RouteGuard allowedRoles={["customer"]}>
+    <RouteGuard dashboard="customer">
       <DashboardShell
         title="Customer Portal"
         subtitle="Track bookings, pay after completion, and manage your profile"

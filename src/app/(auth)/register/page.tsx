@@ -19,8 +19,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient, clearJwtTokenCache } from "@/lib/auth-client";
+import {
+  getDashboardKind,
+  getDashboardPath,
+} from "@/lib/dashboard-routing";
 import { useAuth } from "@/providers/AppProviders";
 import { registerSchema } from "@/schemas";
+import { usersApi } from "@/services/api";
 
 type RegisterValues = z.infer<typeof registerSchema>;
 
@@ -61,8 +66,20 @@ export default function RegisterPage() {
     }
 
     await refreshProfile();
-    toast.success("Welcome to CaterPro! Your customer account is ready.");
-    router.push("/dashboard/customer");
+    try {
+      const me = await usersApi.getMe();
+      toast.success("Welcome to CaterPro! Your customer account is ready.");
+      router.replace(
+        getDashboardPath(
+          getDashboardKind(me.data.user, me.data.managerProfile)
+        )
+      );
+    } catch {
+      toast.error(
+        "Account created, but authorization could not be loaded. Please sign in."
+      );
+      router.replace("/login");
+    }
   }
 
   async function handleGoogleSignup() {
@@ -72,7 +89,7 @@ export default function RegisterPage() {
         process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
       const { error } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: `${appUrl}/dashboard/customer`,
+        callbackURL: `${appUrl}/auth/callback`,
       });
       if (error) {
         toast.error(error.message || "Google sign-up is not available");

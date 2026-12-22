@@ -68,21 +68,8 @@ function AuthStateProvider({ children }: { children: React.ReactNode }) {
   const fallbackUser: AppUser | null = useMemo(() => {
     if (!sessionUser) return null;
     if (profileQuery.data?.user) return profileQuery.data.user;
-    if (profileQuery.isError) {
-      const raw = sessionUser as unknown as Partial<AppUser>;
-      return {
-        id: raw.id || "",
-        name: raw.name || "User",
-        email: raw.email || "",
-        image: raw.image ?? null,
-        phone: raw.phone ?? null,
-        role: (raw.role as AppUser["role"]) || "customer",
-        accountStatus:
-          (raw.accountStatus as AppUser["accountStatus"]) || "Active",
-      };
-    }
     return null;
-  }, [sessionUser, profileQuery.data, profileQuery.isError]);
+  }, [sessionUser, profileQuery.data]);
 
   const value = useMemo<AuthContextValue>(() => {
     const isLoading =

@@ -60,7 +60,7 @@ export default function AdminDashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <RouteGuard allowedRoles={["admin"]}>
+    <RouteGuard dashboard="admin">
       <DashboardShell
         title="Admin Command"
         subtitle="Authorize managers, govern catalog, and audit platform settlements"

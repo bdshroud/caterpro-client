@@ -19,6 +19,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient, clearJwtTokenCache } from "@/lib/auth-client";
+import {
+  getDashboardKind,
+  getDashboardPath,
+} from "@/lib/dashboard-routing";
 import { useAuth } from "@/providers/AppProviders";
 import { loginSchema } from "@/schemas";
 import { usersApi } from "@/services/api";
@@ -54,18 +58,16 @@ export default function LoginPage() {
 
     try {
       const me = await usersApi.getMe();
-      const role = me.data.user.role;
       toast.success(`Welcome back, ${me.data.user.name}`);
-      if (role === "admin") {
-        router.push("/dashboard/admin");
-      } else if (role === "manager") {
-        router.push("/dashboard/manager");
-      } else {
-        router.push("/dashboard/customer");
-      }
+      router.replace(
+        getDashboardPath(
+          getDashboardKind(me.data.user, me.data.managerProfile)
+        )
+      );
     } catch {
-      toast.success("Signed in successfully");
-      router.push("/dashboard/customer");
+      toast.error(
+        "Signed in, but account authorization could not be loaded. Please try again."
+      );
     }
   }
 
@@ -76,7 +78,7 @@ export default function LoginPage() {
         process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
       const { error } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: `${appUrl}/dashboard/customer`,
+        callbackURL: `${appUrl}/auth/callback`,
       });
       if (error) {
         toast.error(error.message || "Google sign-in is not available");

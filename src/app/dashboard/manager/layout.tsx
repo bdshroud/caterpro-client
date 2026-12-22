@@ -54,7 +54,7 @@ export default function ManagerDashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <RouteGuard allowedRoles={["manager"]} requireApprovedManager={true}>
+    <RouteGuard dashboard="approved-manager">
       <DashboardShell
         title="Manager Studio"
         subtitle="Curate catering menus, execute events, and track verified settlements"
