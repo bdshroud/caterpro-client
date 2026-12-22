@@ -84,7 +84,7 @@ export default function PartnerApplicationPage() {
           </div>
 
           {isPending ? (
-            <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+            <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
               <Clock className="h-5 w-5 shrink-0" />
               <span>
                 Your application is currently under Administrator review. Once
@@ -92,7 +92,7 @@ export default function PartnerApplicationPage() {
               </span>
             </div>
           ) : isApproved ? (
-            <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
+            <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
               <CheckCircle2 className="h-5 w-5 shrink-0" />
               <span>
                 Your kitchen is approved! Refresh or sign in again to access
@@ -100,7 +100,7 @@ export default function PartnerApplicationPage() {
               </span>
             </div>
           ) : (
-            <div className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-destructive">
+            <div className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-destructive dark:bg-red-950/40">
               Previous application was declined:{" "}
               {managerProfile.rejectionReason || "Please update details and reapply."}
             </div>

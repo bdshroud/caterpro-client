@@ -13,7 +13,7 @@ export default async function PaymentCancelPage({
   return (
     <div className="mx-auto max-w-4xl px-4 py-16">
       <Card className="mx-auto max-w-lg p-8 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-200">
           <Ban className="h-9 w-9" />
         </div>
         <h1 className="mt-5 font-display text-3xl font-bold text-foreground">

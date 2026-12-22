@@ -20,6 +20,7 @@ import {
   getJwtToken,
 } from "@/lib/auth-client";
 import { usersApi } from "@/services/api";
+import { ThemeProvider, useTheme } from "@/providers/ThemeProvider";
 import type { AppUser, ManagerProfile } from "@/types";
 
 interface AuthContextValue {
@@ -118,18 +119,28 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthStateProvider>
-        {children}
-        <Toaster
-          position="top-right"
-          richColors
-          closeButton
-          toastOptions={{
-            className: "font-sans",
-          }}
-        />
-      </AuthStateProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthStateProvider>
+          {children}
+          <ThemedToaster />
+        </AuthStateProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
+  );
+}
+
+function ThemedToaster() {
+  const { resolvedTheme } = useTheme();
+  return (
+    <Toaster
+      position="top-right"
+      richColors
+      closeButton
+      theme={resolvedTheme}
+      toastOptions={{
+        className: "font-sans",
+      }}
+    />
   );
 }

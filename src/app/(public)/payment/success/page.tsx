@@ -13,7 +13,7 @@ async function SuccessContent({
 
   return (
     <Card className="mx-auto max-w-lg p-8 text-center">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200">
         <CheckCircle2 className="h-9 w-9" />
       </div>
       <h1 className="mt-5 font-display text-3xl font-bold text-primary">

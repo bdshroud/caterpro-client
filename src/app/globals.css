@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #faf8f4;
   --foreground: #14221b;
@@ -20,7 +22,44 @@
   --border: #e4dccb;
   --input: #dfd5c1;
   --ring: #163829;
+  --chart-1: #163829;
+  --chart-2: #c86d3b;
+  --chart-3: #2d6a4f;
+  --chart-4: #d99b52;
+  --chart-5: #52796f;
+  --chart-6: #8c4a27;
+  --chart-7: #9a031e;
   --radius: 0.75rem;
+}
+
+.dark {
+  --background: #0f172a;
+  --foreground: #f8fafc;
+  --card: #1e293b;
+  --card-foreground: #f8fafc;
+  --popover: #1e293b;
+  --popover-foreground: #f8fafc;
+  --primary: #79b899;
+  --primary-foreground: #0f172a;
+  --secondary: #334155;
+  --secondary-foreground: #f8fafc;
+  --muted: #334155;
+  --muted-foreground: #cbd5e1;
+  --accent: #d78658;
+  --accent-foreground: #0f172a;
+  --destructive: #ef6a60;
+  --destructive-foreground: #0f172a;
+  --border: #334155;
+  --input: #475569;
+  --ring: #79b899;
+  --chart-1: #79b899;
+  --chart-2: #d78658;
+  --chart-3: #52a982;
+  --chart-4: #e5ae73;
+  --chart-5: #7aaca1;
+  --chart-6: #bd7653;
+  --chart-7: #e36b75;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -54,6 +93,7 @@
 
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
 }
 
 body {

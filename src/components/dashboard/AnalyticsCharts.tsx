@@ -18,14 +18,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatBdt } from "@/lib/utils";
 
 const CHART_COLORS = [
-  "#163829",
-  "#c86d3b",
-  "#2d6a4f",
-  "#d99b52",
-  "#52796f",
-  "#8c4a27",
-  "#9a031e",
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
+  "var(--chart-7)",
 ];
+
+const TOOLTIP_STYLE = {
+  backgroundColor: "var(--card)",
+  borderColor: "var(--border)",
+  color: "var(--foreground)",
+};
 
 export function MonthlyRevenueChart({
   data,
@@ -53,23 +59,41 @@ export function MonthlyRevenueChart({
               >
                 <defs>
                   <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#163829" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#163829" stopOpacity={0.02} />
+                    <stop
+                      offset="5%"
+                      stopColor="var(--chart-1)"
+                      stopOpacity={0.35}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor="var(--chart-1)"
+                      stopOpacity={0.02}
+                    />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e4dccb" />
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--border)"
+                />
+                <XAxis
+                  dataKey="month"
+                  tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+                />
                 <YAxis
-                  tick={{ fontSize: 12 }}
+                  tick={{
+                    fontSize: 12,
+                    fill: "var(--muted-foreground)",
+                  }}
                   tickFormatter={(v) => `৳${Number(v).toLocaleString()}`}
                 />
                 <Tooltip
                   formatter={(value) => [formatBdt(Number(value ?? 0)), "Revenue"]}
+                  contentStyle={TOOLTIP_STYLE}
                 />
                 <Area
                   type="monotone"
                   dataKey="revenue"
-                  stroke="#163829"
+                  stroke="var(--chart-1)"
                   strokeWidth={2.5}
                   fill="url(#revGrad)"
                 />
@@ -121,7 +145,7 @@ export function StatusDistributionChart({
                     />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -156,19 +180,29 @@ export function PopularPackagesChart({
                 layout="vertical"
                 margin={{ top: 5, right: 20, left: 20, bottom: 5 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e4dccb" />
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12 }} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--border)"
+                />
+                <XAxis
+                  type="number"
+                  allowDecimals={false}
+                  tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+                />
                 <YAxis
                   type="category"
                   dataKey="packageName"
                   width={150}
-                  tick={{ fontSize: 11 }}
+                  tick={{
+                    fontSize: 11,
+                    fill: "var(--muted-foreground)",
+                  }}
                 />
-                <Tooltip />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Bar
                   dataKey="bookings"
                   name="Bookings"
-                  fill="#c86d3b"
+                  fill="var(--chart-2)"
                   radius={[0, 6, 6, 0]}
                 />
               </BarChart>

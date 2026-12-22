@@ -222,9 +222,9 @@ export function CaterProAssistantWidget() {
                     msg.role === "user"
                       ? "bg-primary text-primary-foreground rounded-br-sm"
                       : msg.quotaFallback
-                        ? "border border-amber-200 bg-amber-50 text-amber-950 rounded-bl-sm"
+                        ? "border border-amber-200 bg-amber-50 text-amber-950 rounded-bl-sm dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
                         : msg.error
-                          ? "border border-red-200 bg-red-50 text-destructive rounded-bl-sm"
+                          ? "border border-red-200 bg-red-50 text-destructive rounded-bl-sm dark:border-red-800 dark:bg-red-950/40"
                           : "border border-border bg-card text-foreground rounded-bl-sm shadow-xs"
                   }`}
                 >

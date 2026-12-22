@@ -9,7 +9,7 @@ export default function UnauthorizedPage() {
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <main className="flex flex-1 flex-col items-center justify-center px-4 py-20 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-destructive">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-destructive dark:bg-red-950/40">
           <ShieldAlert className="h-8 w-8" />
         </div>
         <p className="mt-6 font-mono text-sm font-semibold uppercase tracking-widest text-destructive">

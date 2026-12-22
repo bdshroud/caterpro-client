@@ -14,7 +14,7 @@ function PendingApprovalContent() {
     <main className="mx-auto flex min-h-screen max-w-2xl items-center px-4 py-12">
       <Card className="w-full">
         <CardHeader className="text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-700">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-200">
             <Clock className="h-7 w-7" />
           </div>
           <CardTitle className="mt-4 text-3xl text-primary">

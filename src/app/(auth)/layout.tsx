@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChefHat } from "lucide-react";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 
 export default function AuthLayout({
   children,
@@ -18,12 +19,15 @@ export default function AuthLayout({
               CaterPro
             </span>
           </Link>
-          <Link
-            href="/packages"
-            className="text-sm font-medium text-muted-foreground hover:text-primary"
-          >
-            Browse Catering Packages →
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link
+              href="/packages"
+              className="text-sm font-medium text-muted-foreground hover:text-primary"
+            >
+              Browse Catering Packages →
+            </Link>
+          </div>
         </div>
       </header>
       <main className="flex flex-1 items-center justify-center px-4 py-12">

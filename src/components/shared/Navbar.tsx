@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { NotificationBell } from "@/components/shared/NotificationBell";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AppProviders";
 
@@ -102,6 +103,7 @@ export function Navbar() {
 
         {/* Desktop auth controls */}
         <div className="hidden items-center gap-2.5 md:flex">
+          <ThemeToggle />
           {isLoading ? (
             <div className="h-9 w-28 animate-pulse rounded-lg bg-muted" />
           ) : isAuthenticated && user ? (
@@ -169,6 +171,7 @@ export function Navbar() {
         {/* Mobile menu button */}
         <div className="flex items-center gap-2 md:hidden">
           {isAuthenticated ? <NotificationBell /> : null}
+          <ThemeToggle />
           <Button
             variant="ghost"
             size="icon"

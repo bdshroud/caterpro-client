@@ -12,8 +12,8 @@ export default async function PaymentFailPage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-16">
-      <Card className="mx-auto max-w-lg border-red-200 p-8 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-destructive">
+      <Card className="mx-auto max-w-lg border-red-200 p-8 text-center dark:border-red-900">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-destructive dark:bg-red-950/60">
           <XCircle className="h-9 w-9" />
         </div>
         <h1 className="mt-5 font-display text-3xl font-bold text-foreground">
