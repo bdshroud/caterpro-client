@@ -25,9 +25,13 @@ export default function ContactPage() {
   });
 
   async function onSubmit(values: ContactValues) {
-    await new Promise((r) => setTimeout(r, 400));
-    toast.success(
-      `Thank you, ${values.name}. Our concierge team has logged your inquiry for "${values.eventType}".`
+    const subject = `CaterPro inquiry: ${values.eventType}`;
+    const body = `Name: ${values.name}\nEmail: ${values.email}\n\n${values.message}`;
+    toast.info("Opening your email app...");
+    window.location.assign(
+      `mailto:concierge@caterpro.bd?subject=${encodeURIComponent(
+        subject
+      )}&body=${encodeURIComponent(body)}`
     );
     reset();
   }

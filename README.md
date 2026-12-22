@@ -17,8 +17,8 @@ Editorial catering marketplace, event execution workspace, and multi-role dashbo
   - Better Auth client (`createAuthClient` + `jwtClient()` + `inferAdditionalFields`) supporting email/password login & registration, Google OAuth, persistent sessions across page reloads, automatic JWT bearer attachment & refresh, and role-protected dashboards.
 - **Role-Specific Dashboards**:
   - **Customer Dashboard (`/dashboard/customer/**`)**: Overview KPIs, Explore Packages, My Bookings & Payment History, Detailed Booking & Event Progress Tracker, SSLCommerz Pay Now after event completion, Pending booking cancellation, Verified Review submission, Partner Application, and Profile management.
-  - **Catering Manager Dashboard (`/dashboard/manager/**`)**: Approved-manager guard, KPI & Recharts analytics (`MonthlyRevenueChart`, `StatusDistributionChart`, `PopularPackagesChart`), Full Package CRUD with dynamic `useFieldArray` Menu Item builder & Cloudinary uploads, Booking Request Accept/Reject, Event Progression (`Confirmed -> Preparation -> In Progress -> Completed`), Payments & Settlements ledger, and Business Profile management.
-  - **Admin Dashboard (`/dashboard/admin/**`)**: Platform Analytics & Recharts dashboards, Manager Approval/Activation & inspection, Customer Search & Role/Status management, Package moderation & featuring, Category CRUD, Multi-filter Bookings audit, and Transactions ledger.
+  - **Catering Manager Dashboard (`/dashboard/manager/**`)**: Approved-manager guard, KPI & Recharts analytics (`MonthlyRevenueChart`, `StatusDistributionChart`, `PopularPackagesChart`), Full Package CRUD with dynamic `useFieldArray` Menu Item builder & Cloudinary uploads, assigned booking visibility, Event Progression (`Approved -> Preparation -> In Progress -> Completed`), Payments & Settlements ledger, and Business Profile management.
+  - **Admin Dashboard (`/dashboard/admin/**`)**: Platform Analytics & Recharts dashboards, Manager Approval/Activation & inspection, Customer Search & Role/Status management, Package moderation & featuring, Category CRUD, status-specific Booking Management pages, admin approval/rejection and manager assignment, and Transactions ledger.
 - **CaterPro Assistant**: Interactive floating concierge chat powered by the backend Gemini 3.8 Flash service, displaying verified MongoDB package recommendation cards with direct links.
 
 ## Technology Stack & Packages Used
@@ -71,6 +71,7 @@ npm start
 
 - **Auth & JWT Flow**: `src/lib/auth-client.ts` connects to `caterpro-server` with `credentials: "include"` and fetches short-lived asymmetric JWTs via `authClient.token()`. `src/services/api.ts` attaches `Authorization: Bearer <token>` on authenticated API calls and automatically refreshes expired tokens once on `401`.
 - **Route Guards**: `src/components/shared/RouteGuard.tsx` verifies authentication, role (`customer`, `manager`, `admin`), and active/approved `ManagerProfile` state before rendering dashboard routes.
+- **Global Theme System**: `src/providers/ThemeProvider.tsx` provides Light, Dark, and System preferences with localStorage persistence and a pre-hydration script that prevents theme flashing.
 - **Pay After Completion**: The "Pay Full Amount" action on `/dashboard/customer/bookings/[id]` and `/dashboard/customer/bookings` is unlocked strictly when `bookingStatus === "Completed"` and `paymentStatus !== "Paid"`, redirecting to SSLCommerz's hosted checkout and landing back on `/payment/success`, `/payment/fail`, or `/payment/cancel` after server-side validation.
 - **CaterPro Assistant**: `src/components/ai/CaterProAssistantWidget.tsx` sends user requirements and optional guest/budget/date filters to `POST /api/ai/chat`, rendering database-verified package recommendation cards.
 

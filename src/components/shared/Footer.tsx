@@ -16,7 +16,14 @@ export function Footer() {
       toast.error("Please enter a valid email address");
       return;
     }
-    toast.success("Subscribed to CaterPro seasonal menus & culinary updates");
+    toast.info("Opening your email app to complete subscription");
+    window.location.assign(
+      `mailto:concierge@caterpro.bd?subject=${encodeURIComponent(
+        "CaterPro Seasonal Menu Subscription"
+      )}&body=${encodeURIComponent(
+        `Please subscribe ${email} to CaterPro seasonal menu updates.`
+      )}`
+    );
     setEmail("");
   }
 
