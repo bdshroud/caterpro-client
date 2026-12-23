@@ -90,7 +90,7 @@ Public registration always assigns the `customer` role. Administrator accounts a
 
 ## Repository & Live URLs
 
-- **Live Website URL**: `<ADD_VERCEL_URL_AFTER_DEPLOYMENT>`
+- **Live Website URL**:      https://caterpro-client-one.vercel.app
 - **Client Repository URL**: https://github.com/bdshroud/caterpro-client
 - **Server Repository URL**: https://github.com/bdshroud/caterpro-server
 
