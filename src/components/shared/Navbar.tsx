@@ -50,7 +50,7 @@ export function Navbar() {
     user?.role === "manager"
       ? "/dashboard/manager/profile"
       : user?.role === "admin"
-        ? "/dashboard/admin"
+        ? "/dashboard/admin/profile"
         : "/dashboard/customer/profile";
 
   const initials = (user?.name || "U")

@@ -7,6 +7,7 @@ import {
   FolderTree,
   LayoutDashboard,
   Package,
+  UserRound,
   Users,
   XCircle,
 } from "lucide-react";
@@ -22,6 +23,11 @@ const ADMIN_NAV: DashboardNavItem[] = [
     label: "Overview",
     icon: LayoutDashboard,
     exact: true,
+  },
+  {
+    href: "/dashboard/admin/profile",
+    label: "Profile Settings",
+    icon: UserRound,
   },
   {
     href: "/dashboard/admin/managers",
