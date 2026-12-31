@@ -124,6 +124,18 @@ export default function CustomerProfilePage() {
               />
             </div>
 
+            <div className="space-y-1.5">
+              <Label htmlFor="p-notes">Notes</Label>
+              <textarea
+                id="p-notes"
+                rows={3}
+                {...register("notes")}
+              />
+              {errors.notes ? (
+                <p className="text-xs text-destructive">{errors.notes.message}</p>
+              ) : null}
+            </div>
+
             <Button type="submit" disabled={mutation.isPending}>
               {mutation.isPending ? (
                 <>

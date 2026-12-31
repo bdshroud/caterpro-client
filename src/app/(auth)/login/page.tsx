@@ -18,16 +18,63 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { authClient, clearJwtTokenCache } from "@/lib/auth-client";
+import {
+  authClient,
+  clearJwtTokenCache,
+  getJwtToken,
+} from "@/lib/auth-client";
 import {
   getDashboardKind,
   getDashboardPath,
 } from "@/lib/dashboard-routing";
 import { useAuth } from "@/providers/AppProviders";
 import { loginSchema } from "@/schemas";
-import { usersApi } from "@/services/api";
+import { ApiClientError, usersApi } from "@/services/api";
 
 type LoginValues = z.infer<typeof loginSchema>;
+
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
+async function waitForAuthHydration(): Promise<boolean> {
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const session = await authClient.getSession();
+    const token = await getJwtToken(attempt > 0);
+    if (session.data?.user && token) return true;
+    await wait(100);
+  }
+  return false;
+}
+
+async function loadAuthorization() {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const hydrated = await waitForAuthHydration();
+    if (!hydrated && attempt === 0) {
+      clearJwtTokenCache();
+      await wait(250);
+      continue;
+    }
+    try {
+      return await usersApi.getMe();
+    } catch (error) {
+      if (
+        attempt === 0 &&
+        error instanceof ApiClientError &&
+        error.status === 401
+      ) {
+        clearJwtTokenCache();
+        await wait(250);
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw new ApiClientError(
+    "Authentication hydration did not complete",
+    401,
+    "AUTH_HYDRATION_FAILED"
+  );
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -54,17 +101,22 @@ export default function LoginPage() {
       return;
     }
 
-    await refreshProfile();
-
     try {
-      const me = await usersApi.getMe();
+      const me = await loadAuthorization();
+      await refreshProfile();
       toast.success(`Welcome back, ${me.data.user.name}`);
       router.replace(
         getDashboardPath(
           getDashboardKind(me.data.user, me.data.managerProfile)
         )
       );
-    } catch {
+    } catch (error) {
+      if (process.env.NODE_ENV === "development") {
+        console.error("[auth] post-login authorization failed", {
+          status: error instanceof ApiClientError ? error.status : null,
+          code: error instanceof ApiClientError ? error.code : "UNKNOWN",
+        });
+      }
       toast.error(
         "Signed in, but account authorization could not be loaded. Please try again."
       );

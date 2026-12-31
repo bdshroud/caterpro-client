@@ -62,8 +62,10 @@ npm start
 
 | Variable | Description |
 | :--- | :--- |
-| `NEXT_PUBLIC_API_URL` | Base URL of `caterpro-server` (e.g. `http://localhost:5000` or `https://caterpro-api.onrender.com`) |
-| `NEXT_PUBLIC_APP_URL` | Base URL of this frontend (e.g. `http://localhost:3000` or `https://caterpro.vercel.app`) |
+| `NEXT_PUBLIC_API_URL` | Backend URL for `caterpro-server` and the Next.js `/api/*` rewrite destination (e.g. `http://localhost:5000` or `https://caterpro-api.onrender.com`) |
+| `NEXT_PUBLIC_APP_URL` | Public frontend URL (e.g. `http://localhost:3000` or `https://caterpro.vercel.app`) |
+| `NEXT_PUBLIC_API_PROXY` | Optional. Omit or set to `true` for same-origin `/api/*` proxying. Set to `false` only for direct cross-origin API calls |
+| `API_URL` | Optional server-only rewrite override. When set, it takes precedence over `NEXT_PUBLIC_API_URL` for the `/api/*` destination |
 
 > All sensitive secrets (`BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_SECRET`, `GEMINI_API_KEY`, `SSL_STORE_PASSWORD`, `CLOUDINARY_API_SECRET`, `ADMIN_PASSWORD`) live exclusively on `caterpro-server` and are never bundled into the client.
 
@@ -86,6 +88,7 @@ Public registration always assigns the `customer` role. Administrator accounts a
 3. Set Vercel environment variables:
    - `NEXT_PUBLIC_API_URL=https://<your-render-domain>`
    - `NEXT_PUBLIC_APP_URL=https://<your-vercel-domain>`
+   - Leave `NEXT_PUBLIC_API_PROXY` unset (the default is same-origin proxying)
 4. Update `CLIENT_URL` on `caterpro-server` to `https://<your-vercel-domain>` so Better Auth CORS, cookies (`SameSite=None; Secure`), and OAuth callbacks work seamlessly.
 
 ## Repository & Live URLs

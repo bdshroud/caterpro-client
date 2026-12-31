@@ -17,7 +17,6 @@ import { Toaster, toast } from "sonner";
 import {
   authClient,
   clearJwtTokenCache,
-  getJwtToken,
 } from "@/lib/auth-client";
 import { usersApi } from "@/services/api";
 import { ThemeProvider, useTheme } from "@/providers/ThemeProvider";
@@ -28,6 +27,8 @@ interface AuthContextValue {
   managerProfile: ManagerProfile | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  hasSession: boolean;
+  profileError: Error | null;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -42,13 +43,12 @@ function AuthStateProvider({ children }: { children: React.ReactNode }) {
   const profileQuery = useQuery({
     queryKey: ["auth-profile", sessionUser?.id ?? "guest"],
     queryFn: async () => {
-      const token = await getJwtToken(false);
-      if (!token) return null;
       const res = await usersApi.getMe();
       return res.data;
     },
     enabled: !sessionPending && Boolean(sessionUser),
-    retry: false,
+    retry: 1,
+    retryDelay: 300,
   });
 
   const refreshProfile = useCallback(async () => {
@@ -74,12 +74,17 @@ function AuthStateProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<AuthContextValue>(() => {
     const isLoading =
-      sessionPending || (Boolean(sessionUser) && profileQuery.isLoading);
+      sessionPending ||
+      (Boolean(sessionUser) &&
+        (profileQuery.isLoading || profileQuery.isFetching));
     return {
       user: fallbackUser,
       managerProfile: profileQuery.data?.managerProfile ?? null,
       isLoading,
       isAuthenticated: Boolean(fallbackUser),
+      hasSession: Boolean(sessionUser),
+      profileError:
+        profileQuery.error instanceof Error ? profileQuery.error : null,
       refreshProfile,
       signOut: handleSignOut,
     };
@@ -87,7 +92,9 @@ function AuthStateProvider({ children }: { children: React.ReactNode }) {
     sessionPending,
     sessionUser,
     profileQuery.isLoading,
+    profileQuery.isFetching,
     profileQuery.data?.managerProfile,
+    profileQuery.error,
     fallbackUser,
     refreshProfile,
     handleSignOut,

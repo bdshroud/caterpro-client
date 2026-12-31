@@ -17,6 +17,7 @@ export const profileUpdateSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
   phone: z.string().trim().max(30).optional().or(z.literal("")),
   image: z.string().trim().max(500).optional().or(z.literal("")),
+  notes: z.array(z.string()).optional().default([]),
 });
 
 export const managerApplySchema = z.object({
