@@ -16,6 +16,7 @@ import { useAuth } from "@/providers/AppProviders";
 import { profileUpdateSchema } from "@/schemas";
 import { ApiClientError, usersApi } from "@/services/api";
 
+type ProfileInput = z.input<typeof profileUpdateSchema>;
 type ProfileValues = z.infer<typeof profileUpdateSchema>;
 
 export default function CustomerProfilePage() {
@@ -27,7 +28,7 @@ export default function CustomerProfilePage() {
     reset,
     handleSubmit,
     formState: { errors },
-  } = useForm<ProfileValues>({
+  } = useForm<ProfileInput, unknown, ProfileValues>({
     resolver: zodResolver(profileUpdateSchema),
     defaultValues: {
       name: user?.name || "",
