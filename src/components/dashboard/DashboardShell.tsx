@@ -6,8 +6,10 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ChefHat,
   ExternalLink,
+  LayoutDashboard,
   LogOut,
   Menu,
+  UserRound,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -15,6 +17,14 @@ import { NotificationBell } from "@/components/shared/NotificationBell";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AppProviders";
 
@@ -50,6 +60,20 @@ export function DashboardShell({
     .join("")
     .slice(0, 2)
     .toUpperCase();
+
+  const dashboardHref =
+    user?.role === "admin"
+      ? "/dashboard/admin"
+      : user?.role === "manager"
+        ? "/dashboard/manager"
+        : "/dashboard/customer";
+
+  const profileHref =
+    user?.role === "manager"
+      ? "/dashboard/manager/profile"
+      : user?.role === "admin"
+        ? "/dashboard/admin"
+        : "/dashboard/customer/profile";
 
   const renderLinks = (onNavigate?: () => void) => (
     <nav className="flex-1 space-y-1 px-3 py-4" aria-label="Dashboard">
@@ -205,20 +229,58 @@ export function DashboardShell({
           <div className="flex items-center gap-3">
             <ThemeToggle />
             <NotificationBell />
-            <div className="flex items-center gap-2.5 rounded-full border border-border bg-background py-1 pl-1.5 pr-3">
-              <Avatar className="h-7 w-7">
-                <AvatarImage src={user?.image || undefined} alt={user?.name} />
-                <AvatarFallback>{initials}</AvatarFallback>
-              </Avatar>
-              <div className="hidden text-left leading-tight sm:block">
-                <p className="text-xs font-semibold text-foreground max-w-[140px] truncate">
-                  {user?.name}
-                </p>
-                <p className="text-[10px] capitalize text-muted-foreground">
-                  {user?.isMasterAdmin ? "Master Admin" : user?.role}
-                </p>
-              </div>
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="flex cursor-pointer items-center gap-2.5 rounded-full border border-border bg-background py-1 pl-1.5 pr-3 text-left transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label="Open user menu"
+                >
+                  <Avatar className="h-7 w-7">
+                    <AvatarImage
+                      src={user?.image || undefined}
+                      alt={user?.name}
+                    />
+                    <AvatarFallback>{initials}</AvatarFallback>
+                  </Avatar>
+                  <div className="hidden text-left leading-tight sm:block">
+                    <p className="max-w-[140px] truncate text-xs font-semibold text-foreground">
+                      {user?.name}
+                    </p>
+                    <p className="text-[10px] capitalize text-muted-foreground">
+                      {user?.isMasterAdmin ? "Master Admin" : user?.role}
+                    </p>
+                  </div>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel className="truncate">
+                  {user?.email}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => router.push(dashboardHref)}
+                >
+                  <LayoutDashboard className="h-4 w-4 text-primary" />
+                  Dashboard
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push(profileHref)}>
+                  <UserRound className="h-4 w-4 text-primary" />
+                  Profile Settings
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={async () => {
+                    await signOut();
+                    router.push("/");
+                  }}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Logout
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
